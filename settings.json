@@ -1,7 +1,7 @@
 {
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
-    "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "2000",
+    "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "10000",
     "FARTY_BOBO_TEMP_DIR": "~/.farty-bobo/tmp"
   },
   "permissions": {
@@ -42,14 +42,11 @@
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
-      "Read(**/node_modules/**)",
-      "Read(node_modules/**)",
       "Read(**/.venv/**)",
       "Read(**/.env/**)"
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
   "hooks": {
     "PostToolUse": [
       {
