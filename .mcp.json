@@ -1,13 +1,5 @@
 {
   "mcpServers": {
-    "contentful": {
-      "command": "/bin/bash",
-      "args": ["-c", "~/.claude/scripts/contentful-mcp.sh"]
-    },
-    "datadog": {
-      "command": "/bin/bash",
-      "args": ["-c", "~/.claude/scripts/datadog-mcp.sh"]
-    },
     "honeybadger": {
       "command": "/bin/bash",
       "args": ["-c", "~/.claude/scripts/honeybadger-mcp.sh"]
