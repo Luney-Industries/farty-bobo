@@ -31,7 +31,7 @@ Read the argument:
 
 Tool discovery (load deferred tools with `ToolSearch` first):
 
-- **Linear:** `mcp__linear__list_issues` and `mcp__claude_ai_Linear__list_issues`. If both exist, query both: they can be signed in to different workspaces. Merge the results and drop duplicates by `id`.
+- **Linear:** `mcp__claude_ai_Linear__ListIssues` and `mcp__claude_ai_Linear__GetCurrentUser`.
 - **Jira:** the Atlassian MCP tools (`mcp__claude_ai_Atlassian__*`). Call `getAccessibleAtlassianResources`. If only `authenticate` is exposed, or that call fails, Jira isn't connected. With no argument, skip it and say so in the output. With the `jira` argument, tell the human to authenticate the Atlassian connector and stop.
 
 If no tracker is connected, say so and stop.
@@ -40,7 +40,7 @@ If no tracker is connected, say so and stop.
 
 Only tickets **assigned to the human**.
 
-**Linear:** call `list_issues` with `assignee: "me"`, `state: "started"`, `limit: 250`, and `fields: ["id","url","status","gitBranchName"]`. Keep calling with `cursor` while `hasNextPage` is true. `id` is the ticket key (e.g. `YOU-123`).
+**Linear:** get the human's UUID from `GetCurrentUser`. Then call `ListIssues` with `view: {"type": "User", "userId": "<UUID>", "facet": "assigned"}`, `filter: {"statusType": {"$is": "started"}}`, `limit: 50`, and `select: {"identifier": true, "url": true, "status": true, "gitBranchName": true}`. While `page.hasMore` is true, call again with `skip` increased by 50. `identifier` is the ticket key (e.g. `YOU-123`).
 
 **Jira:** use the sites from `getAccessibleAtlassianResources`. Each result has an `id` (the `cloudId`) and a `url` (the site URL). Call `atlassianUserInfo` once to get the human's `accountId`. Then, for **each** site:
 

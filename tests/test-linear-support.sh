@@ -72,10 +72,10 @@ test_plan_task_step2_bare_id_disambiguation() {
   assert_contains "$PLAN_TASK" "Is \`{ID}\` a Jira or Linear ticket?" || return 1
 }
 
-# T-4: plan-task Step 2 references LINEAR_API_KEY for missing connector
-test_plan_task_step2_linear_api_key() {
+# T-4: plan-task Step 2 points at the claude.ai Linear connector
+test_plan_task_step2_linear_connector() {
   assert_file_exists "$PLAN_TASK" || return 1
-  assert_contains "$PLAN_TASK" "LINEAR_API_KEY" || return 1
+  assert_contains "$PLAN_TASK" "mcp__claude_ai_Linear__RetrieveEntities" || return 1
 }
 
 # T-5: plan-task Step 2 specifies Linear plan file naming convention
@@ -96,22 +96,22 @@ test_plan_epic_step1_detection_rule() {
   assert_contains "$PLAN_EPIC" "Source system detection rule" || return 1
 }
 
-# T-8: critique Step 9 includes Linear workflow state transition via mcp__linear__save_issue
+# T-8: critique Step 9 includes Linear workflow state transition via UpdateIssue
 test_critique_step9_linear_transition() {
   assert_file_exists "$CRITIQUE" || return 1
-  assert_contains "$CRITIQUE" "mcp__linear__save_issue" || return 1
+  assert_contains "$CRITIQUE" "mcp__claude_ai_Linear__UpdateIssue" || return 1
 }
 
-# T-9: critique Step 10 includes Linear comment posting via mcp__linear__save_comment
+# T-9: critique Step 10 includes Linear comment posting via PostComment
 test_critique_step10_linear_comment() {
   assert_file_exists "$CRITIQUE" || return 1
-  assert_contains "$CRITIQUE" "mcp__linear__save_comment" || return 1
+  assert_contains "$CRITIQUE" "mcp__claude_ai_Linear__PostComment" || return 1
 }
 
-# T-10: create-linear-ticket/SKILL.md exists and contains mcp__linear__save_issue call
+# T-10: create-linear-ticket/SKILL.md exists and contains CreateIssue call
 test_create_linear_ticket_skill_exists() {
   assert_file_exists "$CREATE_LINEAR" || return 1
-  assert_contains "$CREATE_LINEAR" "mcp__linear__save_issue" || return 1
+  assert_contains "$CREATE_LINEAR" "mcp__claude_ai_Linear__CreateIssue" || return 1
 }
 
 # T-11: critique ticket updates are on by default, with defined opt-out flags
@@ -144,12 +144,21 @@ test_critique_followup_checklist() {
   assert_contains "$CREATE_LINEAR" "## Pre-approved mode" || return 1
 }
 
+# T-15: the custom Linear and PostHog MCP servers stay removed (claude.ai connectors replace them)
+test_no_custom_linear_or_posthog_server() {
+  if grep -rnE 'mcp__(linear|posthog)__|LINEAR_API_KEY|POSTHOG_MCP_API_KEY|(linear|posthog)-mcp\.sh' "$REPO_ROOT/skills" "$REPO_ROOT/.mcp.json" \
+    "$REPO_ROOT/claude-desktop" "$REPO_ROOT/.env.sample"; then
+    echo "  FAIL: found references to a removed custom MCP server"
+    return 1
+  fi
+}
+
 # ── Run ──────────────────────────────────────────────────────────
 
 run_test test_plan_task_step1_linear_source
 run_test test_plan_task_step2_linear_url_detection
 run_test test_plan_task_step2_bare_id_disambiguation
-run_test test_plan_task_step2_linear_api_key
+run_test test_plan_task_step2_linear_connector
 run_test test_plan_task_step2_linear_plan_naming
 run_test test_plan_epic_step1_linear_source
 run_test test_plan_epic_step1_detection_rule
@@ -160,6 +169,7 @@ run_test test_critique_ticket_updates_default_on
 run_test test_critique_no_in_progress_fallback
 run_test test_critique_ticket_steps_before_handoff
 run_test test_critique_followup_checklist
+run_test test_no_custom_linear_or_posthog_server
 
 printf "\n${GREEN}%d passed${RESET}, ${RED}%d failed${RESET}\n" "$PASS" "$FAIL"
 if (( FAIL > 0 )); then

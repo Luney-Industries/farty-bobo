@@ -81,7 +81,7 @@ Look for a ticket reference in this order:
 
 Once a candidate ID is found, determine the tracker:
 
-- If Linear MCP tools are available (`mcp__linear__get_issue` or `mcp__claude_ai_Linear__get_issue`): try fetching the issue by ID. If it resolves → **tracker = Linear**.
+- If the Linear connector is available (`mcp__claude_ai_Linear__RetrieveEntities`): try fetching the issue by ID. If it resolves → **tracker = Linear**.
 - If Atlassian MCP tools are available (`mcp__claude_ai_Atlassian__*`): try fetching the Jira issue. If it resolves → **tracker = Jira**.
 - If both resolve, ask the human which tracker to use.
 - If neither resolves and no MCP tool is available, set `TICKET_ID=none` — you will instruct the human to close manually at the end.
@@ -146,13 +146,13 @@ Skip this step entirely if `TICKET_ID=none`.
 
 ### Linear
 
-Discover Linear MCP tools at runtime. Look for tools matching `get_issue`, `list_workflow_states` (or equivalent), and `save_issue` / `update_issue`.
+Use `mcp__claude_ai_Linear__RetrieveEntities` to read and `mcp__claude_ai_Linear__UpdateIssue` to write.
 
-Fetch the issue to get the `teamId`. Then fetch available workflow states for that team and find the terminal state whose name matches "Done", "Completed", "Shipped", or "Closed" (exact match first, then case-insensitive substring).
+Fetch the issue to get its UUID and `team`. Then retrieve that team, selecting `issueStates`, and find the terminal state whose name matches "Done", "Completed", "Shipped", or "Closed" (exact match first, then case-insensitive substring).
 
 **Idempotency:** If the issue is already in a terminal state, skip the transition and inform the human.
 
-Use the discovered save/update tool to apply the state change, passing the issue ID and the matched state ID.
+Apply the state change with `issue: {"id": "<issue UUID>"}` and `state: {"id": "<matched state UUID>"}`.
 
 ### Jira
 

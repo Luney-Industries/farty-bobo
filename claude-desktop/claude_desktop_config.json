@@ -1,9 +1,5 @@
 {
   "mcpServers": {
-    "linear": {
-      "command": "/bin/bash",
-      "args": ["-c", "~/.claude/scripts/linear-mcp.sh"]
-    },
     "dbt": {
       "command": "/bin/bash",
       "args": ["-c", "~/.claude/scripts/dbt-mcp.sh"]
@@ -19,10 +15,6 @@
     "datadog": {
       "command": "/bin/bash",
       "args": ["-c", "~/.claude/scripts/datadog-mcp.sh"]
-    },
-    "posthog": {
-      "command": "/bin/bash",
-      "args": ["-c", "~/.claude/scripts/posthog-mcp.sh"]
     }
   },
   "preferences": {

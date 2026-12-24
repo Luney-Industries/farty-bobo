@@ -19,16 +19,16 @@ If none of the above provide enough signal, ask the human what the document shou
 
 A Linear document requires exactly one parent: a **team**, **project**, **initiative**, **cycle**, or **issue**. Ask the human which one this document belongs to, unless it's obvious from context (e.g. they were just discussing a specific project).
 
-Use the Linear MCP to resolve the parent to its ID — never pass a human-readable name straight into `save_document`:
-- Team → `mcp__linear__list_teams`, use the resolved team ID
-- Project → `mcp__linear__list_projects`, use the resolved project ID
-- Initiative → `mcp__linear__list_initiatives`, use the resolved initiative ID
-- Cycle → ask for the team too, then use `mcp__linear__list_cycles` (scoped to that team) to resolve the specific cycle; cycle names/numbers alone are ambiguous across teams
-- Issue → call `mcp__linear__get_issue` with the identifier they gave you (e.g. `LIN-123`) to confirm it exists and obtain its ID; do not assume the human-readable identifier is accepted by `save_document` without confirming via `get_issue` first
+Use the Linear MCP to resolve the parent to its ID — never pass a human-readable name straight into `CreateDocument`:
+- Team → `mcp__claude_ai_Linear__ListTeams`, use the resolved team ID
+- Project → `mcp__claude_ai_Linear__SearchEntities` with `entityType: "Project"`, use the resolved project ID
+- Initiative → `mcp__claude_ai_Linear__SearchEntities` with `entityType: "Initiative"`, use the resolved initiative ID
+- Cycle → ask for the team too, then use `mcp__claude_ai_Linear__ListCycles` (scoped to that team) to resolve the specific cycle; cycle names/numbers alone are ambiguous across teams
+- Issue → call `mcp__claude_ai_Linear__RetrieveEntities` with the identifier they gave you (e.g. `LIN-123`) to confirm it exists and obtain its ID
 
-Pass exactly one parent field to `save_document` — never more than one. If context makes more than one parent plausible (e.g. the human mentions both an issue and its project), ask which one the document should attach to; do not guess or pass both.
+Pass exactly one `parent` to `CreateDocument`. If context makes more than one parent plausible (e.g. the human mentions both an issue and its project), ask which one the document should attach to; do not guess or pass both.
 
-If the Linear MCP connector is not configured (i.e., `LINEAR_API_KEY` is not set in `mcp.env`), prompt the human to add it before proceeding.
+If the claude.ai Linear connector (`mcp__claude_ai_Linear__*` tools) is missing or needs authentication, ask the human to connect it with `/mcp` before proceeding.
 
 ## 3. Draft the document
 
@@ -50,13 +50,13 @@ Present the full draft — title, parent, and content — clearly. Remind the hu
 
 ## 5. Create the document
 
-Once approved, call `mcp__linear__save_document` with `title`, `content`, and exactly one parent field (`team`, `project`, `initiative`, `cycle`, or `issue`) resolved in Step 2.
+Once approved, call `mcp__claude_ai_Linear__CreateDocument` with `title`, `content`, and `parent: {"type": "Team" | "Project" | "Initiative" | "Cycle" | "Issue", "id": "<id>"}` resolved in Step 2.
 
 Report back:
 - The document title
-- Whatever id/slug/link the `save_document` response actually contains — report only what the tool returned; do not construct or guess a URL if it isn't present in the response
+- Whatever id/slug/link the `CreateDocument` response actually contains — report only what the tool returned; do not construct or guess a URL if it isn't present in the response
 - A one-line summary of what was created
 
 ## 6. Updating an existing document
 
-If the human wants to edit a document instead of creating one, resolve it via `mcp__linear__get_document` or `mcp__linear__list_documents`, then call `mcp__linear__save_document` with its `id` set. `title` is only required when creating — when updating, you may pass just `id` and the fields you're changing (e.g. `content`) and omit `title` and the parent entirely. Passing a parent on update reparents the document — only do this if the human explicitly asks to move it.
+If the human wants to edit a document instead of creating one, resolve it via `mcp__claude_ai_Linear__RetrieveEntities` (`type: "Document"`, accepts a URL) or `mcp__claude_ai_Linear__SearchEntities` (`entityType: "Document"`), then call `mcp__claude_ai_Linear__UpdateDocument` with `document: {"id": "<document UUID>"}` and only the fields you're changing. `content` is a list of operations, e.g. `[{"type": "replace", "value": "<full markdown>"}]`. Omit `title` and `parent` unless they change. Passing a parent on update reparents the document — only do this if the human explicitly asks to move it.

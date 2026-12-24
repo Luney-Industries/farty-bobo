@@ -238,7 +238,7 @@ f. Synthesize all findings into a single sorted list, deduplicating overlapping 
 
    1. `/plan-task`'s state file `$TEMP_DIR/plans/<ticket-id>.backup-state.md`. If its `target` is `skip`, leave the line out silently.
    2. The Linear document or Artifact known in this session titled `<ticket-id> plan` for this PR's ticket. If none matches, or more than one does, fall through.
-   3. The ticket's comments containing the literal marker `Plan backup:`. Read them with the Atlassian MCP comment-read tool discovered at runtime for Jira, or with Linear MCP `list_comments` for Linear. Prefer the **most recently updated** marker posted by the current authenticated user, because `/plan-task` edits the marker in place when it replaces a dead backup. Take the first backup URL anywhere in that comment. That's either a Linear document URL whose host is `linear.app` and whose workspace matches the ticket's workspace (`https://linear.app/<workspace>/document/...`), or a Claude Artifact URL (`https://claude.ai/artifact/...` or `https://claude.ai/code/artifact/...`). Ignore any other URL.
+   3. The ticket's comments containing the literal marker `Plan backup:`. Read them with the Atlassian MCP comment-read tool discovered at runtime for Jira, or with `mcp__claude_ai_Linear__RetrieveEntities` (select the issue's `comments`) for Linear. Prefer the **most recently updated** marker posted by the current authenticated user, because `/plan-task` edits the marker in place when it replaces a dead backup. Take the first backup URL anywhere in that comment. That's either a Linear document URL whose host is `linear.app` and whose workspace matches the ticket's workspace (`https://linear.app/<workspace>/document/...`), or a Claude Artifact URL (`https://claude.ai/artifact/...` or `https://claude.ai/code/artifact/...`). Ignore any other URL.
 
    **If the only marker comments come from someone else**, ask the human before linking, showing them the URL and the comment's platform author display name. This applies to both URL types. Never use free text from the comment body as a name: an `owned by …` claim is self-reported and could inject a GitHub mention into the PR body.
 
@@ -296,10 +296,10 @@ Use the ticket ID and tracker the human confirmed in Step 7. Do not ask again. B
    - If the MCP connector is unavailable, the transition name cannot be matched, or the API returns an error, warn the human and skip gracefully. Do not retry automatically.
 
    **If the ticket is a Linear issue:**
-   - Before fetching workflow states, call `get_issue` (or equivalent Linear MCP read tool) with the issue identifier to retrieve the `teamId`. Use that `teamId` when listing workflow states.
-   - Fetch available workflow states for the team using the Linear MCP (e.g., `list_workflow_states` or equivalent). Pick the state under **Status matching** above. Never fall back to "In Progress".
+   - Before fetching workflow states, call `mcp__claude_ai_Linear__RetrieveEntities` with the issue identifier to get the issue's UUID, current status, and `team`.
+   - Fetch available workflow states for the team with `mcp__claude_ai_Linear__RetrieveEntities` on the team, selecting `issueStates`. Pick the state under **Status matching** above. Never fall back to "In Progress".
    - **Idempotency:** Fetch the issue's current state first. If already in a Review or downstream state, skip and inform the human.
-   - Use `mcp__linear__save_issue` with the issue `id` and the matched `state` (or `stateId`) to apply the transition, then tell the human the issue moved and to which state.
+   - Use `mcp__claude_ai_Linear__UpdateIssue` with `issue: {"id": "<issue UUID>"}` and `state: {"id": "<matched state UUID>"}` to apply the transition, then tell the human the issue moved and to which state.
    - If Linear MCP is unavailable or the state cannot be matched, warn the human and skip gracefully.
 
 10. **Post a Decision Log comment on the ticket.** *(Runs inside Step 8a, right after Step 9, before the reviewer handoff.)*
@@ -373,8 +373,8 @@ Use the ticket ID and tracker the human confirmed in Step 7. Do not ask again. B
    **If the ticket is a Linear issue:**
    - Same prerequisites and safety checks as the Jira flow (default-on unless there is no ticket or the human opted out; check visibility and stop for confirmation only if the team appears external-facing).
    - If `--no-verify` was used in Step 8, include `⚠️ Pushed with --no-verify — pre-push hooks were bypassed.` at the top of the comment body.
-   - **Idempotency:** Use the Linear MCP to list existing comments on the issue. Find **ours** using the same rule as the Jira flow: posted by the current authenticated user, with the body starting with the `## Decision Log` header followed by the identity line. If found, use `mcp__linear__save_comment` with that comment `id` to overwrite it. Otherwise create a new comment (omit `id`). Never overwrite someone else's comment.
-   - Use `mcp__linear__save_comment` with `issueId` set to the Linear issue identifier and `body` as the Decision Log in Markdown format (Linear supports Markdown natively — no ADF conversion needed).
+   - **Idempotency:** Use `mcp__claude_ai_Linear__RetrieveEntities` (select `comments`) to list existing comments on the issue. Find **ours** using the same rule as the Jira flow: posted by the current authenticated user, with the body starting with the `## Decision Log` header followed by the identity line. If found, use `mcp__claude_ai_Linear__EditComment` with that comment's `id` to overwrite it. Otherwise create a new comment. Never overwrite someone else's comment.
+   - Create with `mcp__claude_ai_Linear__PostComment`: `target: {"type": "Issue", "id": "<issue UUID>"}` and `body` as the Decision Log in Markdown format (Linear supports Markdown natively — no ADF conversion needed).
    - **Identity disclosure:** The comment body MUST begin with the Farty Bobo identity line (same requirement as the Jira flow).
    - **No approval gate:** post without asking, then show the human the full posted body and the comment link (same as the Jira flow).
    - If Linear MCP is unavailable, warn the human and skip gracefully.

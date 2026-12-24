@@ -16,11 +16,11 @@ Accept the target from one of the following:
 
 If no target is provided, ask the human for one before proceeding.
 
-If the Linear MCP connector is not configured, prompt the human to set it up and stop.
+If the claude.ai Linear connector (`mcp__claude_ai_Linear__*` tools) is missing or needs authentication, ask the human to connect it with `/mcp` and stop.
 
 ### 2. Resolve the Issue
 
-Use `mcp__linear__get_issue` with the issue identifier (e.g. `ENG-123`) to fetch issue details and confirm it exists before proceeding.
+Use `mcp__claude_ai_Linear__RetrieveEntities` with `entities: [{"type": "Issue", "id": "ENG-123"}]` to fetch issue details and confirm it exists before proceeding. Keep the returned `id` (a UUID): posting needs it.
 
 If the issue is not found, surface the error and stop.
 
@@ -60,8 +60,8 @@ Do not post without explicit confirmation. If the human selects "edit", accept r
 ### 6. Post the Comment
 
 Use the Linear MCP connector:
-- For **new comments**: use `mcp__linear__save_comment` with the issue ID and comment body.
-- For **updating an existing comment**: use `mcp__linear__save_comment` with the comment ID to edit it.
+- For **new comments**: use `mcp__claude_ai_Linear__PostComment` with `target: {"type": "Issue", "id": "<issue UUID>"}` and `body`.
+- For **updating an existing comment**: use `mcp__claude_ai_Linear__EditComment` with `comment: {"id": "<comment UUID>"}` and `body`. A `#comment-...` link fragment is not a full UUID, so find the comment in the issue's `comments` field and use its `id`.
 
 On success, confirm to the caller: "Comment posted to `{issue-id}`."
 On failure, surface the full error and ask the human how to proceed — do not retry silently.

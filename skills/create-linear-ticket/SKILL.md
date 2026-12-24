@@ -31,7 +31,7 @@ If none of the above provide enough signal, ask the human to describe the issue 
 
 ## 2. Determine Linear team
 
-If the Linear MCP connector is not configured (i.e., `LINEAR_API_KEY` is not set in `mcp.env`), prompt the human to add it before proceeding.
+If the claude.ai Linear connector (`mcp__claude_ai_Linear__*` tools) is missing or needs authentication, ask the human to connect it with `/mcp` before proceeding.
 
 Use the Linear MCP to list available teams. If the human has previously used a team in this conversation, default to that. Otherwise ask the human to pick a team from the list.
 
@@ -63,7 +63,7 @@ Construct a draft with the following fields — infer as much as possible from c
   ```
 - **Priority**: infer from context (Urgent/High/Medium/Low/No priority) — default to Medium if unclear
 - **Labels**: suggest relevant labels based on context
-- **Assignee**: use `"me"` if the human wants to self-assign; leave unset otherwise
+- **Assignee**: if the human wants to self-assign, use their UUID from `mcp__claude_ai_Linear__GetCurrentUser`; leave unset otherwise
 - **Project**: ask the human if they want to link this ticket to a project; if yes, use the Linear MCP to list available projects and let them pick
 - **Cycle**: default to the active cycle if one exists; otherwise leave unset
 
@@ -73,7 +73,7 @@ Present the full draft clearly. Remind the human that this will post codebase co
 
 ## 6. Create the ticket
 
-Once approved, call `mcp__linear__save_issue` with at minimum `title` and the `teamId` resolved in Step 2 (use the UUID, not the display name). Pass all other drafted fields as additional parameters.
+Once approved, call `mcp__claude_ai_Linear__CreateIssue` with at minimum `title` and `team: {"id": "<team UUID>"}` resolved in Step 2 (use the UUID, not the display name). Pass all other drafted fields as additional parameters.
 
 Report back:
 - The issue identifier (e.g. `YOU-123`)

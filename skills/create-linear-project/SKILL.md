@@ -32,11 +32,11 @@ Extract for each candidate ticket whatever is present: title, description, prior
 
 ## 3. Determine Linear team and initiative
 
-If the Linear MCP connector is not configured (i.e., `LINEAR_API_KEY` is not set in `mcp.env`), prompt the human to add it before proceeding.
+If the claude.ai Linear connector (`mcp__claude_ai_Linear__*` tools) is missing or needs authentication, ask the human to connect it with `/mcp` before proceeding.
 
-- Use `mcp__linear__list_teams` to resolve the team (same rules as `/create-linear-ticket`: default to a team already used in this conversation, otherwise ask). A project can span multiple teams and each ticket needs its own team — for simplicity this skill assumes a single team applies to the project and all its tickets; call this assumption out to the human when confirming the plan in Step 5.
-- Use `mcp__linear__list_initiatives` (its `query` param supports name search) to find the initiative matching the name given in Step 1. If there's no exact match, present close matches and confirm with the human, or offer to create a new one with `mcp__linear__save_initiative` — do not create one without explicit confirmation.
-- Confirm the **project lead** by name/email against `mcp__linear__list_users` / `mcp__linear__get_user` if ambiguous. `save_project`'s `lead` field accepts a name, email, or `"me"` directly — you only need to disambiguate for the human, not resolve to a UUID.
+- Use `mcp__claude_ai_Linear__ListTeams` to resolve the team (same rules as `/create-linear-ticket`: default to a team already used in this conversation, otherwise ask). A project can span multiple teams and each ticket needs its own team — for simplicity this skill assumes a single team applies to the project and all its tickets; call this assumption out to the human when confirming the plan in Step 5.
+- Use `mcp__claude_ai_Linear__SearchEntities` with `entityType: "Initiative"` to find the initiative matching the name given in Step 1. If there's no exact match, present close matches and confirm with the human, or offer to create a new one with `mcp__claude_ai_Linear__CreateInitiative` — do not create one without explicit confirmation.
+- Confirm the **project lead** by name/email with `mcp__claude_ai_Linear__ListUsers` (its `query` param matches name or email), or `mcp__claude_ai_Linear__GetCurrentUser` if the lead is the human. Keep the user's UUID: `CreateProject` does not accept names or emails.
 
 ## 4. Ask clarifying questions
 
@@ -63,12 +63,12 @@ Remind the human that ticket descriptions will post codebase context (code snipp
 
 ## 6. Create the project
 
-Once approved, call `mcp__linear__save_project` with:
+Once approved, call `mcp__claude_ai_Linear__CreateProject` with:
 
 - `name`: the project name
-- `addTeams`: `[resolved team name or ID]`
-- `addInitiatives`: `[resolved initiative name or ID]`
-- `lead`: resolved project lead (name, email, or `"me"`)
+- `teams`: `[{"id": "<team UUID>"}]`
+- `initiative`: `{"id": "<initiative UUID>"}`
+- `lead`: `{"id": "<user UUID>"}`
 
 Prefix the project description (if one is drafted) with your identity line, same as ticket descriptions (Step 7).
 
@@ -85,7 +85,7 @@ Iterate over the finalized ticket list **in sequencing order** (respecting any d
 
 `/create-linear-ticket` will still show its own content draft for human confirmation per ticket (per Step 5 of that skill) — that step is not skipped, only the team/project selection is short-circuited using the values already approved.
 
-After each ticket is created, if it has dependencies on tickets created earlier in this same run, wire them as real Linear relations via `mcp__linear__save_issue` on the new ticket: pass `blockedBy` with the dependency tickets' identifiers/IDs (or `blocks` if this ticket blocks an earlier one). Do not rely on free-text dependency notes in the description — those don't create queryable relations. If a dependency is on a ticket that hasn't been created yet (shouldn't happen given sequencing order, but if it does), note it and circle back to wire the relation once that ticket exists.
+After each ticket is created, if it has dependencies on tickets created earlier in this same run, wire them as real Linear relations via `mcp__claude_ai_Linear__UpdateIssue` on the new ticket: pass `issue: {"id": "<new issue UUID>"}` and `issueRelations: [{"isBlockedBy": "<dependency issue UUID>"}]` (or `isBlocking` if this ticket blocks an earlier one). Do not rely on free-text dependency notes in the description — those don't create queryable relations. If a dependency is on a ticket that hasn't been created yet (shouldn't happen given sequencing order, but if it does), note it and circle back to wire the relation once that ticket exists.
 
 If ticket creation fails partway through the list, stop and report exactly which tickets were created (with links) and which were not, so a re-run doesn't duplicate work.
 

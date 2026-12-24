@@ -89,7 +89,7 @@ Accept the epic from one of the following sources:
 - If the input is a URL containing `.atlassian.net`, `.jira.com`, or `jira.com` → **Jira**
 - If the input is a bare `TEAM-NUMBER` ID (pattern: letters followed by hyphen and digits, e.g. `YOU-123`):
   1. Try Atlassian MCP first. If it returns a result → treat as **Jira**.
-  2. If Atlassian is unconfigured or returns no match, try Linear MCP (`get_issue` or equivalent). If it returns a result → treat as **Linear**.
+  2. If Atlassian is unconfigured or returns no match, try the Linear connector (`mcp__claude_ai_Linear__RetrieveEntities`). If it returns a result → treat as **Linear**.
   3. If both return results or neither does → prompt the user: "Is `{ID}` a Jira or Linear ticket?"
 
 If the source is a Jira epic and it has no child tickets yet, stop and ask the human to create them first.
