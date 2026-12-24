@@ -1,14 +1,5 @@
 {
-  "mcpServers": {
-    "dbt": {
-      "command": "/bin/bash",
-      "args": ["-c", "~/.claude/scripts/dbt-mcp.sh"]
-    },
-    "awslabs.redshift-mcp-server": {
-      "command": "/bin/bash",
-      "args": ["-c", "~/.claude/scripts/redshift-mcp.sh"]
-    }
-  },
+  "mcpServers": {},
   "preferences": {
     "quickEntryShortcut": "off",
     "quickEntryDictationShortcut": "off",
