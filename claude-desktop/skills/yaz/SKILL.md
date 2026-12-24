@@ -9,9 +9,13 @@ Yaz is a connector to the organization design and product image catalog system. 
 
 ## 0. Preflight Check
 
-Before anything else, verify the yaz MCP tools are available: `mcp__yaz__search_orgs`, `mcp__yaz__get_org_designs`, `mcp__yaz__get_org_images`, `mcp__yaz__get_org_product_images`.
+Before anything else, verify the yaz MCP tools are available: `search_orgs`, `get_org_designs`, `get_org_images`, `get_org_product_images`.
 
-If any are missing, stop and tell the human: "The Yaz MCP connector isn't configured. Set it up first."
+Match on the tool name and ignore the prefix, which depends on how the connector was added (e.g. `mcp__claude_ai_yaz__search_orgs`). If the tools are deferred, load them before deciding they are missing.
+
+If only authentication tools are available for yaz, tell the human to sign in to the Yaz connector, then stop.
+
+If any are missing, stop and tell the human: "The Yaz connector isn't connected. Add it under Connectors in your Claude settings and sign in."
 
 ## 1. Understand the Request
 
@@ -27,7 +31,7 @@ Parse the intent from args or conversation context. If ambiguous, make the most 
 
 ## 2. Resolve the Org
 
-Use `mcp__yaz__search_orgs` with a partial name from the request. If multiple orgs match, present them as a short numbered list and ask the human to pick. If exactly one matches, proceed without asking.
+Use `search_orgs` with a partial name from the request. If multiple orgs match, present them as a short numbered list and ask the human to pick. If exactly one matches, proceed without asking.
 
 If no org is found, tell the human and stop — do not guess or substitute.
 
@@ -36,7 +40,7 @@ If no org is found, tell the human and stop — do not guess or substitute.
 Determine the primary intent before fetching anything beyond the org:
 
 - **Product image query** (human asks about specific products, colors, or product-level images) → skip to **4c** directly using the org ID — do not call `get_org_designs` first
-- **Everything else** → call `mcp__yaz__get_org_designs` with the org ID, then route to the appropriate section below
+- **Everything else** → call `get_org_designs` with the org ID, then route to the appropriate section below
 
 When fetching designs, apply filters if the request implies them. Accepted filter values:
 - `approval_status`: `approved`, `to_review`, `in_progress`, `to_rework`
@@ -64,7 +68,7 @@ If there are more than 15 designs, group by approval status and show counts per 
 
 ### 4b. Inspect a Specific Design's Images
 
-When the human picks a design (or the request is for a specific design's files), use `mcp__yaz__get_org_images` with the `org_design_id`.
+When the human picks a design (or the request is for a specific design's files), use `get_org_images` with the `org_design_id`.
 
 Optionally filter by `image_type`. Accepted values: `svg`, `base`, `embroidery_emb`, `embroidery_dst`.
 
@@ -84,7 +88,7 @@ If no images exist for a type the human asked about, call it out explicitly.
 
 ### 4c. Product Image Lookup
 
-When the human wants to see what products carry a design or filter by product attributes, use `mcp__yaz__get_org_product_images`.
+When the human wants to see what products carry a design or filter by product attributes, use `get_org_product_images`.
 
 Key filter rules — and tell the human about these when a search returns empty or unexpected results:
 - Use `product_name` for style/brand keywords (e.g. "polo", "jersey tank")
@@ -122,7 +126,7 @@ When the human asks to find missing images, coverage gaps, or incomplete designs
 
 1. Fetch all designs for the org (optionally filtered by status)
 2. **Gate before fan-out:** if there are more than 20 designs, tell the human the count and ask to confirm before proceeding — fetching images for each design is one tool call per design
-3. For each design (within the confirmed batch), call `mcp__yaz__get_org_images` — run in parallel
+3. For each design (within the confirmed batch), call `get_org_images` — run in parallel
 4. Check which image types are present vs. missing
 5. Report gaps:
 
